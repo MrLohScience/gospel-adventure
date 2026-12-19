@@ -83,8 +83,7 @@
   }
   #briefing strong { color: var(--gold); }
 
-  /* Bottom-right Mobile Touch Controls */
- /* Mobile Touch Controls: D-Pad bottom-left, Interact bottom-right */
+  /* Mobile Touch Controls: D-Pad bottom-left, Interact bottom-right */
   #touch-controls {
     position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 15;
     display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: flex-end;
@@ -94,7 +93,7 @@
     pointer-events: auto;
     background: linear-gradient(180deg, #e5b85c, #b58833);
     color: #1c1308; font-weight: 800; font-size: 12px; letter-spacing: 0.4px;
-    border: 2px solid #f7dfa3; border-radius: 10px; padding: 9px 14px;
+    border: 2px solid #f7dfa3; border-radius: 10px; padding: 10px 14px;
     box-shadow: 0 6px 18px rgba(0,0,0,0.55); cursor: pointer;
     opacity: 0.4; transition: opacity 0.15s, transform 0.1s;
     max-width: 230px; text-align: center;
@@ -135,7 +134,7 @@
     #game-shell { border-radius: 0; border-width: 0; width: 100vw; height: 100dvh; }
     #dpad { grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 42px); gap: 4px; }
     .dpad-btn { font-size: 17px; }
-    #interact-btn { font-size: 11px; padding: 8px 11px; max-width: 170px; }
+    #interact-btn { font-size: 11px; padding: 9px 11px; max-width: 170px; }
     #briefing span:first-child { display: none; }
   }
 
@@ -276,7 +275,7 @@
     <canvas id="game" width="1024" height="576"></canvas>
     <div id="toast"></div>
 
-    <!-- Bottom-right Touch Pad Arrow Keys + Interact Button -->
+    <!-- Mobile Touch Controls: D-Pad bottom-left, Interact bottom-right -->
     <div id="touch-controls">
       <button id="interact-btn" type="button">INTERACT (E)</button>
       <div id="dpad" aria-label="Touch directional pad">
@@ -302,7 +301,7 @@
   </div>
 
   <div id="briefing">
-    <span><strong>Controls:</strong> WASD / Arrow Keys or Touch Pad to move • <strong>E</strong> / <strong>Space</strong> / Interact button</span>
+    <span><strong>Controls:</strong> WASD / Arrow Keys or Touch Pad (left) • <strong>E</strong> / <strong>Space</strong> / Interact (right)</span>
     <span id="room-progress">Solved: 0 / 4</span>
   </div>
 </div>
@@ -570,7 +569,6 @@ function assignRandomHearts() {
   const allProps = ROOMS.flatMap((r) => r.props.map((p) => ({ roomId: r.id, propId: p.id })));
   const pick = allProps[Math.floor(Math.random() * allProps.length)];
   heartPropIds[pick.roomId] = pick.propId;
-});
 }
 
 ROOMS.forEach((r) => {
@@ -796,7 +794,7 @@ function showIntro() {
       <h2>The Synagogue of the Gospels</h2>
       <p class="subtitle">3-Room Educational Escape Room • G3 Bible Recall</p>
       <p>Explore the <strong>Outer Courtyard</strong>, <strong>Main Sanctuary</strong>, and <strong>Torah Ark Chamber</strong>. Solve all four Gospel stations in each room to collect the code digits, read the Clue station for the correct order, and unlock the exit door.</p>
-      <p style="font-size:13px;color:var(--muted);">Move with <strong>WASD / Arrow keys</strong> or the <strong>touch pad</strong> (bottom right). Tap <strong>INTERACT</strong> or press <strong>E / Space</strong> to examine objects. Each room hides <strong>one bonus heart</strong>!</p>
+      <p style="font-size:13px;color:var(--muted);">Move with <strong>WASD / Arrow keys</strong> or the <strong>touch pad</strong> (bottom left). Tap <strong>INTERACT</strong> (bottom right) or press <strong>E / Space</strong> to examine objects. One bonus heart is hidden inside a prop!</p>
       <button class="primary-btn" id="start-btn" type="button">Enter the Courtyard</button>
     </div>
   `, false);
@@ -1075,7 +1073,6 @@ window.addEventListener("keydown", (e) => {
 
 window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
 
-// Touch D-pad bindings using Pointer Events (works on Android, iOS, and mouse)
 document.querySelectorAll(".dpad-btn").forEach((btn) => {
   const dir = btn.getAttribute("data-dir");
   const startMove = (e) => {
@@ -1248,23 +1245,6 @@ function drawIndicators(room) {
   });
 
   // Exit door badge
-  const unlocked = isRoomComplete(room);
-  ctx.save();
-  ctx.fillStyle = unlocked ? "rgba(38,94,55,0.9)" : "rgba(92,38,38,0.9)";
-  ctx.strokeStyle = unlocked ? "#7ee09a" : "#e07a7a";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(room.exitDoor.x - 42, room.exitDoor.y - 48, 84, 22, 6);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 11px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(unlocked ? "EXIT READY" : "LOCKED", room.exitDoor.x, room.exitDoor.y - 37);
-  ctx.restore();
-});
-
   const unlocked = isRoomComplete(room);
   ctx.save();
   ctx.fillStyle = unlocked ? "rgba(38,94,55,0.9)" : "rgba(92,38,38,0.9)";
