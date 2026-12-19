@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Synagogue of the Gospels — Escape Room</title>
+<style>
+  :root {
+    --bg: #17120e;
+    --panel: #241b14;
+    --panel-border: #8c6a3e;
+    --gold: #e5b85c;
+    --gold-dim: #9e7c38;
+    --text: #f5ebd6;
+    --muted: #c2b295;
+    --good: #57c478;
+    --bad: #e05d5d;
+    --blue: #4a7db5;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #game-shell {
+    position: relative;
+    width: min(100vw, 1060px);
+    height: min(100vh, 690px);
+    display: flex; flex-direction: column;
+    background: #120d0a;
+    border: 2px solid var(--panel-border);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+    overflow: hidden;
+  }
+  /* HUD */
+  #hud {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 8px 14px;
+    background: linear-gradient(180deg, #2b2017, #1c140f);
+    border-bottom: 1px solid var(--panel-border);
+    font-size: 13px; flex-shrink: 0;
+  }
+  .hud-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #room-title { font-weight: 700; color: var(--gold); letter-spacing: 0.3px; font-size: 14px; }
+  .pill {
+    background: rgba(0,0,0,0.35); border: 1px solid rgba(229,184,92,0.35);
+    border-radius: 999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  #hearts { color: #ff6b6b; font-size: 15px; letter-spacing: 2px; }
+  #digits { display: inline-flex; gap: 5px; }
+  .digit-chip {
+    width: 22px; height: 22px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #15100c; border: 1px solid var(--gold-dim);
+    color: var(--muted); font-weight: 700; font-size: 12px;
+  }
+  .digit-chip.solved {
+    background: #3a2d13; border-color: var(--gold); color: var(--gold);
+  }
+  #sfx-btn {
+    background: #2e2318; color: var(--text); border: 1px solid var(--panel-border);
+    border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 12px;
+  }
+  #sfx-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Canvas Wrapper */
+  #canvas-wrap {
+    position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
+    background: #0d0907; overflow: hidden;
+  }
+  canvas {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+    background: #1b140f;
+  }
+  #briefing {
+    padding: 6px 14px; font-size: 12px; color: var(--muted);
+    background: #1a130e; border-top: 1px solid rgba(140,106,62,0.4);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  }
+  #briefing strong { color: var(--gold); }
+  #interact-btn {
+    position: absolute; right: 16px; bottom: 16px; z-index: 10;
+    background: linear-gradient(180deg, #e5b85c, #b58833);
+    color: #1c1308; font-weight: 800; font-size: 13px; letter-spacing: 0.5px;
+    border: 2px solid #f7dfa3; border-radius: 10px; padding: 10px 16px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55); cursor: pointer;
+    opacity: 0.35; pointer-events: none; transition: opacity 0.15s, transform 0.1s;
+  }
+  #interact-btn.active { opacity: 1; pointer-events: auto; }
+  #interact-btn.active:hover { transform: translateY(-2px); }
+
+  /* Toast */
+  #toast {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(24,18,13,0.94); border: 1px solid var(--gold);
+    color: var(--text); padding: 8px 16px; border-radius: 8px; font-size: 13px;
+    pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 25;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); text-align: center; max-width: 90%;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(10,7,5,0.78);
+    display: none; align-items: center; justify-content: center; z-index: 40; padding: 18px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(520px, 100%); background: var(--panel);
+    border: 2px solid var(--panel-border); border-radius: 12px;
+    padding: 20px 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    color: var(--text); position: relative;
+  }
+  .modal h2 { margin: 0 0 6px; color: var(--gold); font-size: 19px; }
+  .modal .subtitle { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .modal p { line-height: 1.5; font-size: 14.5px; margin: 0 0 14px; }
+  .modal-close {
+    position: absolute; top: 12px; right: 14px; background: transparent;
+    border: none; color: var(--muted); font-size: 20px; cursor: pointer;
+  }
+  .modal-close:hover { color: var(--gold); }
+  .option-list { display: grid; gap: 8px; margin-bottom: 14px; }
+  .option-btn {
+    text-align: left; padding: 10px 12px; border-radius: 8px;
+    background: #1a130e; border: 1px solid rgba(229,184,92,0.35);
+    color: var(--text); cursor: pointer; font-size: 14px; transition: border-color 0.12s, background 0.12s;
+  }
+  .option-btn:hover { border-color: var(--gold); background: #2c2116; }
+  .input-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+  select, input[type="text"], input[type="number"] {
+    background: #15100c; color: var(--text); border: 1px solid var(--panel-border);
+    border-radius: 7px; padding: 9px 12px; font-size: 14px; flex: 1; min-width: 140px;
+  }
+  .primary-btn {
+    background: linear-gradient(180deg, #e5b85c, #b58833);
+    color: #1c1308; font-weight: 700; border: none; border-radius: 7px;
+    padding: 9px 16px; cursor: pointer; font-size: 14px;
+  }
+  .primary-btn:hover { filter: brightness(1.08); }
+  .feedback { font-size: 13px; min-height: 18px; margin-top: 4px; font-weight: 600; }
+  .feedback.good { color: var(--good); }
+  .feedback.bad { color: var(--bad); }
+  .code-input {
+    letter-spacing: 8px; font-size: 22px; text-align: center; font-weight: 800;
+    max-width: 190px;
+  }
+  .center-screen { text-align: center; }
+</style>
+</head>
+<body>
+<div id="game-shell">
+  <div id="hud">
+    <div class="hud-group">
+      <span id="room-title">Room 1: The Outer Courtyard</span>
+      <span class="pill" title="Lives remaining"><span id="hearts">♥♥♥♥♥</span></span>
+      <span class="pill">Score: <strong id="score">0</strong></span>
+    </div>
+    <div class="hud-group">
+      <span style="color:var(--muted);font-size:12px;">Digits:</span>
+      <span id="digits"></span>
+      <button id="sfx-btn" type="button">🔊 SFX On</button>
+    </div>
+  </div>
+
+  <div id="canvas-wrap">
+    <canvas id="game" width="1024" height="576"></canvas>
+    <div id="toast"></div>
+    <button id="interact-btn" type="button">INTERACT (E)</button>
+
+    <!-- Start / End / Station Modal -->
+    <div id="modal-backdrop" class="modal-backdrop">
+      <div class="modal" id="modal-box">
+        <button class="modal-close" id="modal-close" type="button" aria-label="Close">×</button>
+        <div id="modal-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="briefing">
+    <span><strong>Controls:</strong> WASD / Arrow Keys to move • <strong>E</strong> or <strong>Space</strong> to interact • <strong>Esc</strong> to close panels</span>
+    <span id="room-progress">Solved: 0 / 4</span>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// TEACHER / DEVELOPER TOGGLES
+// Set both to false before sharing the live GitHub Pages URL with students.
+// ============================================================================
+const DEBUG_SHOW_WALLS = false; // Shows red wall boxes, solid radii, labels, and [♥] on hidden heart props
+const DEV_MODE = false;         // Bypasses exit door question lockouts for rapid testing
+
+// Virtual canvas resolution (matches 16:9 room artwork)
+const W = 1024;
+const H = 576;
+const MAX_LIVES = 5;
+
+// ============================================================================
+// WEB AUDIO SYNTHESIZED SFX
+// ============================================================================
+let audioCtx = null;
+let sfxEnabled = true;
+
+function playTone(freq, duration = 0.14, type = "sine", gainVal = 0.08, delay = 0) {
+  if (!sfxEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  } catch (e) {}
+}
+const SFX = {
+  step: () => playTone(120, 0.04, "triangle", 0.025),
+  open: () => playTone(440, 0.09, "sine", 0.05),
+  correct: () => { playTone(523, 0.12, "triangle", 0.08); playTone(659, 0.14, "triangle", 0.08, 0.09); playTone(784, 0.2, "triangle", 0.09, 0.18); },
+  wrong: () => { playTone(200, 0.18, "sawtooth", 0.06); playTone(155, 0.22, "sawtooth", 0.06, 0.12); },
+  heart: () => { playTone(587, 0.12, "sine", 0.09); playTone(880, 0.24, "sine", 0.09, 0.1); },
+  unlock: () => { [440, 554, 659, 880].forEach((f, i) => playTone(f, 0.18, "triangle", 0.09, i * 0.08)); }
+};
+
+// ============================================================================
+// ROOM DATA (3 Rooms, Gospel Recall, G3 Mix)
+// ============================================================================
+const ROOMS = [
+  {
+    id: 0,
+    title: "Room 1: The Outer Courtyard",
+    bgImage: "room1.jpg",
+    unlockCode: "4729",
+    spawn: { x: 512, y: 468 },
+    exitDoor: { x: 512, y: 180, interactRadius: 72, label: "Courtyard Exit Door" },
+    blockedZones: [
+      { x: 0, y: 0, w: 1024, h: 170 },   // Top stone wall
+      { x: 0, y: 0, w: 68, h: 576 },     // Left stone wall
+      { x: 956, y: 0, w: 68, h: 576 },   // Right stone wall
+      { x: 0, y: 516, w: 1024, h: 60 }   // Bottom stone wall
+    ],
+    stations: [
+      {
+        id: "r1_matthew", name: "Torah Scroll Basket", gospel: "Matthew", type: "mcq",
+        x: 222, y: 232, solidRadius: 34, interactRadius: 74, digit: "4",
+        question: "In the Gospel of Matthew, what three gifts did the Magi (wise men) bring to the young Jesus?",
+        options: [
+          "Gold, frankincense, and myrrh",
+          "Silver, oil, and spices",
+          "Bread, wine, and olive oil",
+          "Incense, linen, and pearls"
+        ],
+        answerIndex: 0
+      },
+      {
+        id: "r1_mark", name: "Stone Water Basin", gospel: "Mark", type: "cloze",
+        x: 804, y: 240, solidRadius: 42, interactRadius: 82, digit: "7",
+        question: "According to the Gospel of Mark, John the Baptist baptized Jesus in the [ ________ ] River.",
+        options: ["Jordan", "Nile", "Euphrates", "Tigris"],
+        answer: "Jordan"
+      },
+      {
+        id: "r1_luke", name: "Olive Oil Lamp Stand", gospel: "Luke", type: "short",
+        x: 200, y: 412, solidRadius: 32, interactRadius: 72, digit: "2",
+        question: "In Luke’s Gospel, how many days old was Jesus when he was circumcised and named?",
+        accepted: ["8", "eight"]
+      },
+      {
+        id: "r1_john", name: "Wooden Reading Desk", gospel: "John", type: "mcq",
+        x: 804, y: 412, solidRadius: 38, interactRadius: 78, digit: "9",
+        question: "According to the Gospel of John, what was Jesus’ first miraculous sign?",
+        options: [
+          "Feeding the 5,000",
+          "Turning water into wine at Cana",
+          "Walking on water",
+          "Healing a blind man"
+        ],
+        answerIndex: 1
+      },
+      {
+        id: "r1_clue", name: "Courtyard Notice Tablet", type: "clue",
+        x: 365, y: 315, solidRadius: 30, interactRadius: 72,
+        clueText: "Arrange the four digits in the canonical order of the Gospels:<br><br><strong>Matthew → Mark → Luke → John</strong>"
+      }
+    ],
+    props: [
+      { id: "r1_p1", name: "Terracotta Amphora", x: 122, y: 184, solidRadius: 24, interactRadius: 62, inspect: "An empty clay amphora dusted with desert sand." },
+      { id: "r1_p2", name: "Doorway Clay Jar", x: 358, y: 188, solidRadius: 20, interactRadius: 60, inspect: "Just a cool clay jar resting beside the doorway mat." },
+      { id: "r1_p3", name: "Potted Olive Tree", x: 680, y: 188, solidRadius: 26, interactRadius: 64, inspect: "The olive leaves rustle gently in the breeze. Nothing hidden here." },
+      { id: "r1_p4", name: "Supply Crates", x: 884, y: 188, solidRadius: 40, interactRadius: 76, inspect: "Old wooden crates packed with dried straw." },
+      { id: "r1_p5", name: "Wooden Stool", x: 912, y: 260, solidRadius: 20, interactRadius: 60, inspect: "A sturdy courtyard stool with nothing underneath." },
+      { id: "r1_p6", name: "Corner Water Jars", x: 108, y: 486, solidRadius: 28, interactRadius: 66, inspect: "Two clay vessels kept in the shade of the courtyard wall." },
+      { id: "r1_p7", name: "Southeast Amphora", x: 920, y: 485, solidRadius: 24, interactRadius: 62, inspect: "A heavy amphora resting on a woven reed mat." }
+    ]
+  },
+  {
+    id: 1,
+    title: "Room 2: The Main Sanctuary",
+    bgImage: "room2.jpg",
+    unlockCode: "3516",
+    spawn: { x: 512, y: 468 },
+    exitDoor: { x: 512, y: 174, interactRadius: 72, label: "Sanctuary Exit Door" },
+    blockedZones: [
+      { x: 0, y: 0, w: 1024, h: 168 },
+      { x: 0, y: 0, w: 76, h: 576 },
+      { x: 948, y: 0, w: 76, h: 576 },
+      { x: 0, y: 512, w: 1024, h: 64 },
+      { x: 604, y: 262, w: 168, h: 150 } // Raised wooden Bimah platform
+    ],
+    stations: [
+      {
+        id: "r2_matthew", name: "Stone Bench", gospel: "Matthew", type: "short",
+        x: 128, y: 330, solidRadius: 38, interactRadius: 80, digit: "6",
+        question: "In Matthew 4, how many days and nights did Jesus fast in the wilderness before being tempted?",
+        accepted: ["40", "forty"]
+      },
+      {
+        id: "r2_mark", name: "Menorah Pedestal", gospel: "Mark", type: "mcq",
+        x: 334, y: 215, solidRadius: 30, interactRadius: 74, digit: "1",
+        question: "In Mark’s Gospel, who was the tax collector (also known as Levi, son of Alphaeus) called by Jesus to follow him?",
+        options: ["Peter", "Matthew / Levi", "Andrew", "Philip"],
+        answerIndex: 1
+      },
+      {
+        id: "r2_luke", name: "Bimah Steps", gospel: "Luke", type: "cloze",
+        x: 590, y: 345, solidRadius: 24, interactRadius: 78, digit: "5",
+        question: "In the Parable of the Good Samaritan (Luke 10), the injured man was travelling from Jerusalem to [ ________ ].",
+        options: ["Jericho", "Bethlehem", "Nazareth", "Capernaum"],
+        answer: "Jericho"
+      },
+      {
+        id: "r2_john", name: "Prayer Shawl Chest", gospel: "John", type: "short",
+        x: 912, y: 452, solidRadius: 36, interactRadius: 78, digit: "3",
+        question: "According to John 11, how many days had Lazarus been in the tomb when Jesus arrived in Bethany?",
+        accepted: ["4", "four"]
+      },
+      {
+        id: "r2_clue", name: "Hanging Scroll Banner", type: "clue",
+        x: 844, y: 204, solidRadius: 34, interactRadius: 76,
+        clueText: "Reverse the canonical order to unlock the Sanctuary:<br><br><strong>John → Luke → Mark → Matthew</strong>"
+      }
+    ],
+    props: [
+      { id: "r2_p1", name: "Sanctuary Jars", x: 166, y: 180, solidRadius: 28, interactRadius: 64, inspect: "Oil jars lined quietly against the sandstone wall." },
+      { id: "r2_p2", name: "Wooden Stools", x: 698, y: 180, solidRadius: 28, interactRadius: 64, inspect: "Two small wooden stools pushed neatly together." },
+      { id: "r2_p3", name: "East Ceramic Jar", x: 910, y: 248, solidRadius: 22, interactRadius: 60, inspect: "Polished clay pottery glowing faintly in the torchlight." },
+      { id: "r2_p4", name: "Southwest Amphorae", x: 98, y: 490, solidRadius: 30, interactRadius: 66, inspect: "Three dusty storage jars tucked into the corner." }
+    ]
+  },
+  {
+    id: 2,
+    title: "Room 3: The Torah Ark Chamber",
+    bgImage: "room3.jpg",
+    unlockCode: "0842",
+    spawn: { x: 512, y: 468 },
+    exitDoor: { x: 512, y: 188, interactRadius: 72, label: "Chamber Exit Door" },
+    blockedZones: [
+      { x: 0, y: 0, w: 1024, h: 182 },
+      { x: 0, y: 0, w: 52, h: 576 },
+      { x: 972, y: 0, w: 52, h: 576 },
+      { x: 0, y: 514, w: 1024, h: 62 },
+      { x: 172, y: 150, w: 138, h: 102 } // Raised Ark Curtain alcove
+    ],
+    stations: [
+      {
+        id: "r3_matthew", name: "Brass Incense Stand", gospel: "Matthew", type: "cloze",
+        x: 118, y: 326, solidRadius: 34, interactRadius: 76, digit: "8",
+        question: "In the Gospel of Matthew, Jesus was born in the town of [ ________ ] during the reign of King Herod.",
+        options: ["Bethlehem", "Nazareth", "Jerusalem", "Bethany"],
+        answer: "Bethlehem"
+      },
+      {
+        id: "r3_mark", name: "Ark Curtain", gospel: "Mark", type: "short",
+        x: 242, y: 256, solidRadius: 20, interactRadius: 78, digit: "2",
+        question: "How many loaves of bread did Jesus use to feed the 5,000 in Mark 6?",
+        accepted: ["5", "five"]
+      },
+      {
+        id: "r3_luke", name: "Scroll Storage Niche", gospel: "Luke", type: "mcq",
+        x: 792, y: 202, solidRadius: 42, interactRadius: 82, digit: "0",
+        question: "In Luke’s account of the birth of Jesus, who were the first people told by the angel about the newborn Saviour?",
+        options: [
+          "The Magi",
+          "The Pharisees",
+          "Shepherds keeping watch in the fields",
+          "Priests in the Temple"
+        ],
+        answerIndex: 2
+      },
+      {
+        id: "r3_john", name: "Golden Oil Jar", gospel: "John", type: "mcq",
+        x: 786, y: 412, solidRadius: 42, interactRadius: 80, digit: "4",
+        question: "In the Gospel of John, who was the first person to see the risen Jesus outside the empty tomb?",
+        options: ["Simon Peter", "Mary Magdalene", "Thomas", "Martha"],
+        answerIndex: 1
+      },
+      {
+        id: "r3_clue", name: "Ancient Stone Inscription", type: "clue",
+        x: 240, y: 486, solidRadius: 34, interactRadius: 76,
+        clueText: "Enter the digits in this order:<br><br><strong>Luke → Matthew → John → Mark</strong>"
+      }
+    ],
+    props: [
+      { id: "r3_p1", name: "West Marble Urn", x: 76, y: 196, solidRadius: 22, interactRadius: 62, inspect: "A tall carved marble urn. Cool to the touch." },
+      { id: "r3_p2", name: "West Side Table", x: 366, y: 196, solidRadius: 24, interactRadius: 62, inspect: "A neatly folded linen cloth rests on this small table." },
+      { id: "r3_p3", name: "East Side Table", x: 682, y: 196, solidRadius: 24, interactRadius: 62, inspect: "Stacked parchment sheets, blank and ready for use." },
+      { id: "r3_p4", name: "East Marble Urn", x: 948, y: 196, solidRadius: 22, interactRadius: 62, inspect: "An ornate marble urn catching the golden lantern light." },
+      { id: "r3_p5", name: "Rolled Carpets (West)", x: 60, y: 444, solidRadius: 24, interactRadius: 62, inspect: "Woven rugs tied tightly with twine." },
+      { id: "r3_p6", name: "Rolled Carpets (East)", x: 960, y: 444, solidRadius: 24, interactRadius: 62, inspect: "Spare sanctuary carpets stored neatly along the wall." }
+    ]
+  }
+];
+
+// ============================================================================
+// GAME STATE
+// ============================================================================
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const images = {};
+let roomIndex = 0;
+let lives = MAX_LIVES;
+let score = 0;
+let solvedStations = {};
+let openedProps = {};
+let heartPropIds = {};
+let modalOpen = false;
+let gameStarted = false;
+let gameFinished = false;
+let activeTarget = null;
+let stepTimer = 0;
+
+const player = { x: 512, y: 468, r: 16, speed: 230, facing: "up", walkPhase: 0 };
+const keys = {};
+
+// Randomly hide 1 bonus heart inside a distractor prop in each room
+function assignRandomHearts() {
+  heartPropIds = {};
+  ROOMS.forEach((r) => {
+    const pick = r.props[Math.floor(Math.random() * r.props.length)];
+    heartPropIds[r.id] = pick.id;
+  });
+}
+
+// Preload images
+ROOMS.forEach((r) => {
+  const img = new Image();
+  img.src = r.bgImage;
+  images[r.bgImage] = img;
+});
+
+function currentRoom() { return ROOMS[roomIndex]; }
+
+function roomScoredStations(room) {
+  return room.stations.filter((s) => s.type !== "clue");
+}
+
+function isRoomComplete(room) {
+  if (DEV_MODE) return true;
+  return roomScoredStations(room).every((s) => solvedStations[s.id]);
+}
+
+function updateHUD() {
+  const room = currentRoom();
+  document.getElementById("room-title").textContent = room.title;
+  document.getElementById("hearts").textContent = "♥".repeat(lives) + "♡".repeat(Math.max(0, MAX_LIVES - lives));
+  document.getElementById("score").textContent = score;
+
+  const digitsEl = document.getElementById("digits");
+  digitsEl.innerHTML = "";
+  const scored = roomScoredStations(room);
+  let solvedCount = 0;
+  scored.forEach((s) => {
+    const chip = document.createElement("span");
+    const isSolved = !!solvedStations[s.id];
+    if (isSolved) solvedCount++;
+    chip.className = "digit-chip" + (isSolved ? " solved" : "");
+    chip.title = s.gospel;
+    chip.textContent = isSolved ? s.digit : "?";
+    digitsEl.appendChild(chip);
+  });
+  document.getElementById("room-progress").textContent = `Solved: ${solvedCount} / ${scored.length}`;
+}
+
+let toastTimeout = null;
+function showToast(msg, ms = 2400) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+// ============================================================================
+// COLLISION HELPERS
+// ============================================================================
+function resolveRectCollision(nx, ny, r, rect) {
+  const closestX = Math.max(rect.x, Math.min(nx, rect.x + rect.w));
+  const closestY = Math.max(rect.y, Math.min(ny, rect.y + rect.h));
+  const dx = nx - closestX;
+  const dy = ny - closestY;
+  const distSq = dx * dx + dy * dy;
+  if (distSq < r * r) {
+    const dist = Math.sqrt(distSq) || 0.0001;
+    const overlap = r - dist;
+    nx += (dx / dist) * overlap;
+    ny += (dy / dist) * overlap;
+  }
+  return { x: nx, y: ny };
+}
+
+function resolveCircleCollision(nx, ny, r, cx, cy, cr) {
+  const dx = nx - cx;
+  const dy = ny - cy;
+  const minDist = r + cr;
+  const distSq = dx * dx + dy * dy;
+  if (distSq < minDist * minDist) {
+    const dist = Math.sqrt(distSq) || 0.0001;
+    const overlap = minDist - dist;
+    nx += (dx / dist) * overlap;
+    ny += (dy / dist) * overlap;
+  }
+  return { x: nx, y: ny };
+}
+
+// ============================================================================
+// MODAL & INTERACTIONS
+// ============================================================================
+const modalBackdrop = document.getElementById("modal-backdrop");
+const modalContent = document.getElementById("modal-content");
+const modalCloseBtn = document.getElementById("modal-close");
+
+function openModal(html, allowClose = true) {
+  modalContent.innerHTML = html;
+  modalCloseBtn.style.display = allowClose ? "block" : "none";
+  modalBackdrop.classList.add("open");
+  modalOpen = true;
+}
+
+function closeModal() {
+  modalBackdrop.classList.remove("open");
+  modalOpen = false;
+}
+
+modalCloseBtn.addEventListener("click", () => {
+  if (gameStarted && !gameFinished) closeModal();
+});
+
+function showIntro() {
+  openModal(`
+    <div class="center-screen">
+      <h2>The Synagogue of the Gospels</h2>
+      <p class="subtitle">3-Room Educational Escape Room • G3 Bible Recall</p>
+      <p>Explore the <strong>Outer Courtyard</strong>, <strong>Main Sanctuary</strong>, and <strong>Torah Ark Chamber</strong>. Solve all four Gospel stations in each room to collect the code digits, read the Clue station for the correct order, and unlock the exit door.</p>
+      <p style="font-size:13px;color:var(--muted);">Tip: Inspect background props—each room hides <strong>one bonus heart</strong>! Use <strong>WASD / Arrow keys</strong> to move and <strong>E / Space</strong> to interact.</p>
+      <button class="primary-btn" id="start-btn" type="button">Enter the Courtyard</button>
+    </div>
+  `, false);
+  document.getElementById("start-btn").addEventListener("click", () => {
+    gameStarted = true;
+    closeModal();
+    SFX.unlock();
+    showToast("Explore with WASD / Arrow Keys. Find all 4 Gospel digits!");
+  });
+}
+
+function showVictory() {
+  gameFinished = true;
+  SFX.unlock();
+  openModal(`
+    <div class="center-screen">
+      <h2>Escaped the Synagogue!</h2>
+      <p class="subtitle">All 3 Chambers Unlocked</p>
+      <p>Congratulations! You recalled key facts across Matthew, Mark, Luke, and John to complete the escape room.</p>
+      <p style="font-size:18px;color:var(--gold);font-weight:800;">Final Score: ${score} &nbsp;|&nbsp; Lives Left: ${lives}/${MAX_LIVES}</p>
+      <button class="primary-btn" id="restart-btn" type="button">Play Again</button>
+    </div>
+  `, false);
+  document.getElementById("restart-btn").addEventListener("click", resetGame);
+}
+
+function showGameOver() {
+  gameFinished = true;
+  SFX.wrong();
+  openModal(`
+    <div class="center-screen">
+      <h2>Out of Lives</h2>
+      <p class="subtitle">Try Again</p>
+      <p>You ran out of hearts before unlocking the final chamber. Review your Gospel notes and give it another try!</p>
+      <p style="font-size:16px;color:var(--gold);font-weight:700;">Score: ${score}</p>
+      <button class="primary-btn" id="retry-btn" type="button">Restart Escape Room</button>
+    </div>
+  `, false);
+  document.getElementById("retry-btn").addEventListener("click", resetGame);
+}
+
+function resetGame() {
+  roomIndex = 0;
+  lives = MAX_LIVES;
+  score = 0;
+  solvedStations = {};
+  openedProps = {};
+  gameFinished = false;
+  gameStarted = true;
+  assignRandomHearts();
+  player.x = currentRoom().spawn.x;
+  player.y = currentRoom().spawn.y;
+  updateHUD();
+  closeModal();
+  showToast("New run started! Good luck.");
+}
+
+function handleWrongAnswer(feedbackEl, msg) {
+  lives = Math.max(0, lives - 1);
+  SFX.wrong();
+  updateHUD();
+  feedbackEl.className = "feedback bad";
+  feedbackEl.textContent = msg;
+  if (lives <= 0) {
+    setTimeout(showGameOver, 700);
+  }
+}
+
+function handleCorrectAnswer(station, feedbackEl) {
+  solvedStations[station.id] = true;
+  score += 100;
+  SFX.correct();
+  updateHUD();
+  feedbackEl.className = "feedback good";
+  feedbackEl.textContent = `Correct! Digit unlocked: ${station.digit} (+100 pts)`;
+  setTimeout(() => {
+    closeModal();
+    showToast(`${station.gospel} digit unlocked: [ ${station.digit} ]`);
+  }, 850);
+}
+
+function openStation(station) {
+  SFX.open();
+  if (station.type === "clue") {
+    openModal(`
+      <h2>${station.name}</h2>
+      <p class="subtitle">Clue Station (Non-scored)</p>
+      <p>${station.clueText}</p>
+      <button class="primary-btn" id="clue-ok" type="button">Got It</button>
+    `);
+    document.getElementById("clue-ok").addEventListener("click", closeModal);
+    return;
+  }
+
+  if (solvedStations[station.id]) {
+    openModal(`
+      <h2>${station.name}</h2>
+      <p class="subtitle">${station.gospel} • Already Solved</p>
+      <p>You already recovered the digit for <strong>${station.gospel}</strong>:</p>
+      <p style="font-size:28px;color:var(--gold);font-weight:800;text-align:center;">${station.digit}</p>
+      <button class="primary-btn" id="done-ok" type="button">Close</button>
+    `);
+    document.getElementById("done-ok").addEventListener("click", closeModal);
+    return;
+  }
+
+  let bodyHtml = "";
+  if (station.type === "mcq") {
+    bodyHtml = `<div class="option-list">` +
+      station.options.map((opt, idx) => `<button class="option-btn" data-idx="${idx}" type="button">${String.fromCharCode(65 + idx)}) ${opt}</button>`).join("") +
+      `</div>`;
+  } else if (station.type === "cloze") {
+    bodyHtml = `
+      <div class="input-row">
+        <select id="cloze-select">
+          <option value="">-- Choose an answer --</option>
+          ${station.options.map((opt) => `<option value="${opt}">${opt}</option>`).join("")}
+        </select>
+        <button class="primary-btn" id="submit-ans" type="button">Submit</button>
+      </div>`;
+  } else if (station.type === "short") {
+    bodyHtml = `
+      <div class="input-row">
+        <input id="short-input" type="text" placeholder="Type your answer..." autocomplete="off" />
+        <button class="primary-btn" id="submit-ans" type="button">Submit</button>
+      </div>`;
+  }
+
+  openModal(`
+    <h2>${station.name}</h2>
+    <p class="subtitle">Gospel of ${station.gospel} • ${station.type.toUpperCase()}</p>
+    <p>${station.question}</p>
+    ${bodyHtml}
+    <div class="feedback" id="q-feedback"></div>
+  `);
+
+  const feedbackEl = document.getElementById("q-feedback");
+  if (station.type === "mcq") {
+    modalContent.querySelectorAll(".option-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosen = Number(btn.getAttribute("data-idx"));
+        if (chosen === station.answerIndex) {
+          handleCorrectAnswer(station, feedbackEl);
+        } else {
+          handleWrongAnswer(feedbackEl, "Not quite! -1 Life. Try again.");
+        }
+      });
+    });
+  } else if (station.type === "cloze") {
+    document.getElementById("submit-ans").addEventListener("click", () => {
+      const val = document.getElementById("cloze-select").value;
+      if (!val) { feedbackEl.className = "feedback bad"; feedbackEl.textContent = "Please choose an option first."; return; }
+      if (val === station.answer) handleCorrectAnswer(station, feedbackEl);
+      else handleWrongAnswer(feedbackEl, "Incorrect choice. -1 Life. Try again.");
+    });
+  } else if (station.type === "short") {
+    const input = document.getElementById("short-input");
+    const submit = () => {
+      const val = input.value.trim().toLowerCase();
+      if (!val) { feedbackEl.className = "feedback bad"; feedbackEl.textContent = "Type an answer first."; return; }
+      if (station.accepted.includes(val)) handleCorrectAnswer(station, feedbackEl);
+      else handleWrongAnswer(feedbackEl, "Incorrect answer. -1 Life. Try again.");
+    };
+    document.getElementById("submit-ans").addEventListener("click", submit);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+    setTimeout(() => input.focus(), 40);
+  }
+}
+
+function inspectProp(prop) {
+  const room = currentRoom();
+  const hasHeart = heartPropIds[room.id] === prop.id && !openedProps[prop.id];
+  openedProps[prop.id] = true;
+
+  if (hasHeart) {
+    SFX.heart();
+    if (lives < MAX_LIVES) {
+      lives++;
+      updateHUD();
+      showToast(`♥ Bonus heart found in ${prop.name}! +1 Life`, 3000);
+    } else {
+      score += 50;
+      updateHUD();
+      showToast(`♥ Bonus heart found in ${prop.name}! Lives full (+50 pts)`, 3000);
+    }
+  } else {
+    SFX.open();
+    showToast(prop.inspect, 2600);
+  }
+}
+
+function openExitDoor() {
+  const room = currentRoom();
+  SFX.open();
+  if (!isRoomComplete(room)) {
+    const remaining = roomScoredStations(room).filter((s) => !solvedStations[s.id]).length;
+    showToast(`Door locked! Solve ${remaining} more Gospel station${remaining === 1 ? "" : "s"} first.`, 2600);
+    return;
+  }
+
+  openModal(`
+    <h2>${room.exitDoor.label}</h2>
+    <p class="subtitle">${room.title} • Enter the 4-digit unlock code</p>
+    <p>Check your recovered Gospel digits and the Clue station for the correct order.</p>
+    <div class="input-row" style="justify-content:center;">
+      <input id="code-input" class="code-input" type="text" maxlength="4" placeholder="----" autocomplete="off" />
+      <button class="primary-btn" id="unlock-btn" type="button">Unlock</button>
+    </div>
+    <div class="feedback" id="door-feedback" style="text-align:center;"></div>
+  `);
+
+  const input = document.getElementById("code-input");
+  const fb = document.getElementById("door-feedback");
+  const tryUnlock = () => {
+    const entered = input.value.trim();
+    if (entered === room.unlockCode || (DEV_MODE && entered === "")) {
+      SFX.unlock();
+      score += 150;
+      closeModal();
+      if (roomIndex + 1 < ROOMS.length) {
+        roomIndex++;
+        player.x = currentRoom().spawn.x;
+        player.y = currentRoom().spawn.y;
+        updateHUD();
+        showToast(`Unlocked! Entering ${currentRoom().title} (+150 pts)`, 2800);
+      } else {
+        updateHUD();
+        showVictory();
+      }
+    } else {
+      handleWrongAnswer(fb, "Wrong code! Check the Clue station order. (-1 Life)");
+    }
+  };
+  document.getElementById("unlock-btn").addEventListener("click", tryUnlock);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") tryUnlock(); });
+  setTimeout(() => input.focus(), 40);
+}
+
+function triggerInteract() {
+  if (!gameStarted || gameFinished || modalOpen || !activeTarget) return;
+  if (activeTarget.kind === "station") openStation(activeTarget.obj);
+  else if (activeTarget.kind === "prop") inspectProp(activeTarget.obj);
+  else if (activeTarget.kind === "door") openExitDoor();
+}
+
+// ============================================================================
+// INPUT HANDLING (Keyboard-Only Movement + E/Space Interact + Esc Close)
+// ============================================================================
+window.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
+  keys[k] = true;
+
+  if (k === "escape" && modalOpen && gameStarted && !gameFinished) {
+    closeModal();
+    return;
+  }
+  if ((k === "e" || k === " ") && !modalOpen && gameStarted && !gameFinished) {
+    triggerInteract();
+  }
+});
+
+window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+document.getElementById("interact-btn").addEventListener("click", triggerInteract);
+
+document.getElementById("sfx-btn").addEventListener("click", (e) => {
+  sfxEnabled = !sfxEnabled;
+  e.target.textContent = sfxEnabled ? "🔊 SFX On" : "🔇 SFX Off";
+});
+
+// ============================================================================
+// UPDATE & RENDER LOOP
+// ============================================================================
+function update(dt) {
+  if (!gameStarted || gameFinished || modalOpen) return;
+
+  let dx = 0, dy = 0;
+  if (keys["w"] || keys["arrowup"]) dy -= 1;
+  if (keys["s"] || keys["arrowdown"]) dy += 1;
+  if (keys["a"] || keys["arrowleft"]) dx -= 1;
+  if (keys["d"] || keys["arrowright"]) dx += 1;
+
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.hypot(dx, dy);
+    dx /= len; dy /= len;
+    if (Math.abs(dx) > Math.abs(dy)) player.facing = dx > 0 ? "right" : "left";
+    else player.facing = dy > 0 ? "down" : "up";
+
+    player.walkPhase += dt * 10;
+    stepTimer += dt;
+    if (stepTimer > 0.28) { stepTimer = 0; SFX.step(); }
+  }
+
+  let nx = player.x + dx * player.speed * dt;
+  let ny = player.y + dy * player.speed * dt;
+  const room = currentRoom();
+
+  // Collide with blocked rectangular zones
+  room.blockedZones.forEach((z) => {
+    const res = resolveRectCollision(nx, ny, player.r, z);
+    nx = res.x; ny = res.y;
+  });
+  // Collide with stations and props
+  room.stations.forEach((s) => {
+    const res = resolveCircleCollision(nx, ny, player.r, s.x, s.y, s.solidRadius);
+    nx = res.x; ny = res.y;
+  });
+  room.props.forEach((p) => {
+    const res = resolveCircleCollision(nx, ny, player.r, p.x, p.y, p.solidRadius);
+    nx = res.x; ny = res.y;
+  });
+
+  player.x = Math.max(player.r, Math.min(W - player.r, nx));
+  player.y = Math.max(player.r, Math.min(H - player.r, ny));
+
+  // Find nearest interactable
+  let best = null;
+  let bestDist = Infinity;
+  const check = (kind, obj, x, y, radius) => {
+    const d = Math.hypot(player.x - x, player.y - y);
+    if (d <= radius && d < bestDist) { bestDist = d; best = { kind, obj }; }
+  };
+  check("door", room.exitDoor, room.exitDoor.x, room.exitDoor.y, room.exitDoor.interactRadius);
+  room.stations.forEach((s) => check("station", s, s.x, s.y, s.interactRadius));
+  room.props.forEach((p) => check("prop", p, p.x, p.y, p.interactRadius));
+  activeTarget = best;
+
+  const btn = document.getElementById("interact-btn");
+  if (activeTarget) {
+    btn.classList.add("active");
+    btn.textContent = `INTERACT (E) — ${activeTarget.obj.name || activeTarget.obj.label}`;
+  } else {
+    btn.classList.remove("active");
+    btn.textContent = "INTERACT (E)";
+  }
+}
+
+function drawPlayer() {
+  const bob = Math.sin(player.walkPhase) * 2.2;
+  ctx.save();
+  ctx.translate(player.x, player.y);
+
+  // Soft ground shadow
+  ctx.fillStyle = "rgba(0,0,0,0.38)";
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 14, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tunic body
+  ctx.fillStyle = "#3b6ba5";
+  ctx.strokeStyle = "#172b45";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-11, -10 + bob, 22, 22, 7);
+  ctx.fill();
+  ctx.stroke();
+
+  // Gold sash
+  ctx.fillStyle = "#e5b85c";
+  ctx.fillRect(-10, 1 + bob, 20, 4);
+
+  // Head
+  ctx.fillStyle = "#f0c9a0";
+  ctx.beginPath();
+  ctx.arc(0, -16 + bob, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Hair / cap
+  ctx.fillStyle = "#5c3b20";
+  ctx.beginPath();
+  ctx.arc(0, -19 + bob, 10, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawIndicators(room) {
+  const pulse = 0.55 + Math.sin(performance.now() / 260) * 0.35;
+
+  // Station markers
+  room.stations.forEach((s) => {
+    const solved = !!solvedStations[s.id];
+    const color = s.type === "clue" ? "#7cc4ff" : (solved ? "#57c478" : "#f2c663");
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = pulse;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.solidRadius + 5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(18,13,10,0.85)";
+    ctx.beginPath();
+    ctx.roundRect(s.x - 12, s.y - s.solidRadius - 26, 24, 20, 6);
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(s.type === "clue" ? "!" : (solved ? "✓" : "?"), s.x, s.y - s.solidRadius - 16);
+    ctx.restore();
+  });
+
+  // Exit door badge
+  const unlocked = isRoomComplete(room);
+  ctx.save();
+  ctx.fillStyle = unlocked ? "rgba(38,94,55,0.9)" : "rgba(92,38,38,0.9)";
+  ctx.strokeStyle = unlocked ? "#7ee09a" : "#e07a7a";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(room.exitDoor.x - 42, room.exitDoor.y - 48, 84, 22, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(unlocked ? "EXIT READY" : "LOCKED", room.exitDoor.x, room.exitDoor.y - 37);
+  ctx.restore();
+}
+
+function drawDebugOverlay(room) {
+  ctx.save();
+  ctx.fillStyle = "rgba(255,40,40,0.22)";
+  ctx.strokeStyle = "rgba(255,60,60,0.9)";
+  ctx.lineWidth = 2;
+  room.blockedZones.forEach((z) => {
+    ctx.fillRect(z.x, z.y, z.w, z.h);
+    ctx.strokeRect(z.x, z.y, z.w, z.h);
+  });
+
+  const drawCircle = (x, y, r, label, isHeart = false) => {
+    ctx.fillStyle = isHeart ? "rgba(255,80,140,0.28)" : "rgba(255,140,0,0.22)";
+    ctx.strokeStyle = isHeart ? "#ff66a3" : "#ff9900";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(isHeart ? `${label} [♥]` : label, x, y + 4);
+  };
+
+  room.stations.forEach((s) => drawCircle(s.x, s.y, s.solidRadius, s.name));
+  room.props.forEach((p) => drawCircle(p.x, p.y, p.solidRadius, p.name, heartPropIds[room.id] === p.id));
+  ctx.restore();
+}
+
+function render() {
+  const room = currentRoom();
+  ctx.clearRect(0, 0, W, H);
+  const bg = images[room.bgImage];
+  if (bg && bg.complete && bg.naturalWidth > 0) {
+    ctx.drawImage(bg, 0, 0, W, H);
+  } else {
+    ctx.fillStyle = "#2b2017";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#e5b85c";
+    ctx.font = "bold 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`Place "${room.bgImage}" in the same folder as index.html`, W / 2, H / 2);
+  }
+
+  drawIndicators(room);
+  if (DEBUG_SHOW_WALLS) drawDebugOverlay(room);
+  drawPlayer();
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+assignRandomHearts();
+updateHUD();
+showIntro();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
