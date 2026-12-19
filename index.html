@@ -1204,21 +1204,19 @@ function drawPlayer() {
 function drawIndicators(room) {
   const pulse = 0.55 + Math.sin(performance.now() / 260) * 0.35;
 
-  room.stations.forEach((s) => {
-    const solved = !!solvedStations[s.id];
-    const color = s.type === "clue" ? "#7cc4ff" : (solved ? "#57c478" : "#f2c663");
+  function drawMarker(x, y, radius, color, symbol, alpha = pulse) {
     ctx.save();
     ctx.strokeStyle = color;
-    ctx.globalAlpha = pulse;
+    ctx.globalAlpha = alpha;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(s.x, s.y, s.solidRadius + 5, 0, Math.PI * 2);
+    ctx.arc(x, y, radius + 5, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.globalAlpha = 1;
     ctx.fillStyle = "rgba(18,13,10,0.85)";
     ctx.beginPath();
-    ctx.roundRect(s.x - 12, s.y - s.solidRadius - 26, 24, 20, 6);
+    ctx.roundRect(x - 12, y - radius - 26, 24, 20, 6);
     ctx.fill();
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;
@@ -1228,9 +1226,44 @@ function drawIndicators(room) {
     ctx.font = "bold 12px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(s.type === "clue" ? "!" : (solved ? "✓" : "?"), s.x, s.y - s.solidRadius - 16);
+    ctx.fillText(symbol, x, y - radius - 16);
     ctx.restore();
+  }
+
+  // Gospel stations + Clue station
+  room.stations.forEach((s) => {
+    const solved = !!solvedStations[s.id];
+    const color = s.type === "clue" ? "#7cc4ff" : (solved ? "#57c478" : "#f2c663");
+    const symbol = s.type === "clue" ? "!" : (solved ? "✓" : "?");
+    drawMarker(s.x, s.y, s.solidRadius, color, symbol);
   });
+
+  // Distractor props (same gold circle & ? until inspected)
+  room.props.forEach((p) => {
+    const opened = !!openedProps[p.id];
+    const hadHeart = opened && heartPropIds[room.id] === p.id;
+    const color = hadHeart ? "#ff6b6b" : (opened ? "#8a7d68" : "#f2c663");
+    const symbol = hadHeart ? "♥" : (opened ? "✓" : "?");
+    drawMarker(p.x, p.y, p.solidRadius, color, symbol, opened ? 0.35 : pulse);
+  });
+
+  // Exit door badge
+  const unlocked = isRoomComplete(room);
+  ctx.save();
+  ctx.fillStyle = unlocked ? "rgba(38,94,55,0.9)" : "rgba(92,38,38,0.9)";
+  ctx.strokeStyle = unlocked ? "#7ee09a" : "#e07a7a";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(room.exitDoor.x - 42, room.exitDoor.y - 48, 84, 22, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(unlocked ? "EXIT READY" : "LOCKED", room.exitDoor.x, room.exitDoor.y - 37);
+  ctx.restore();
+});
 
   const unlocked = isRoomComplete(room);
   ctx.save();
