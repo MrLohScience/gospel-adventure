@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>The Synagogue of the Gospels — Escape Room</title>
 <style>
   :root {
@@ -15,11 +15,11 @@
     --muted: #c2b295;
     --good: #57c478;
     --bad: #e05d5d;
-    --blue: #4a7db5;
   }
-  * { box-sizing: border-box; user-select: none; }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
+    height: 100dvh;
     background: var(--bg); color: var(--text);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
     overflow: hidden;
@@ -28,7 +28,7 @@
   #game-shell {
     position: relative;
     width: min(100vw, 1060px);
-    height: min(100vh, 690px);
+    height: min(100dvh, 690px);
     display: flex; flex-direction: column;
     background: #120d0a;
     border: 2px solid var(--panel-border);
@@ -39,19 +39,19 @@
   /* HUD */
   #hud {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; padding: 8px 14px;
+    gap: 8px; padding: 7px 12px;
     background: linear-gradient(180deg, #2b2017, #1c140f);
     border-bottom: 1px solid var(--panel-border);
-    font-size: 13px; flex-shrink: 0;
+    font-size: 13px; flex-shrink: 0; flex-wrap: wrap;
   }
-  .hud-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #room-title { font-weight: 700; color: var(--gold); letter-spacing: 0.3px; font-size: 14px; }
   .pill {
     background: rgba(0,0,0,0.35); border: 1px solid rgba(229,184,92,0.35);
-    border-radius: 999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px;
+    border-radius: 999px; padding: 3px 9px; display: inline-flex; align-items: center; gap: 5px;
   }
-  #hearts { color: #ff6b6b; font-size: 15px; letter-spacing: 2px; }
-  #digits { display: inline-flex; gap: 5px; }
+  #hearts { color: #ff6b6b; font-size: 14px; letter-spacing: 2px; }
+  #digits { display: inline-flex; gap: 4px; }
   .digit-chip {
     width: 22px; height: 22px; border-radius: 6px;
     display: inline-flex; align-items: center; justify-content: center;
@@ -70,34 +70,79 @@
   /* Canvas Wrapper */
   #canvas-wrap {
     position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
-    background: #0d0907; overflow: hidden;
+    background: #0d0907; overflow: hidden; touch-action: none;
   }
   canvas {
     width: 100%; height: 100%; object-fit: contain; display: block;
     background: #1b140f;
   }
   #briefing {
-    padding: 6px 14px; font-size: 12px; color: var(--muted);
+    padding: 5px 12px; font-size: 11.5px; color: var(--muted);
     background: #1a130e; border-top: 1px solid rgba(140,106,62,0.4);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
   }
   #briefing strong { color: var(--gold); }
-  #interact-btn {
-    position: absolute; right: 16px; bottom: 16px; z-index: 10;
-    background: linear-gradient(180deg, #e5b85c, #b58833);
-    color: #1c1308; font-weight: 800; font-size: 13px; letter-spacing: 0.5px;
-    border: 2px solid #f7dfa3; border-radius: 10px; padding: 10px 16px;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.55); cursor: pointer;
-    opacity: 0.35; pointer-events: none; transition: opacity 0.15s, transform 0.1s;
+
+  /* Bottom-right Mobile Touch Controls */
+  #touch-controls {
+    position: absolute; right: 14px; bottom: 14px; z-index: 15;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    pointer-events: none;
   }
-  #interact-btn.active { opacity: 1; pointer-events: auto; }
-  #interact-btn.active:hover { transform: translateY(-2px); }
+  #interact-btn {
+    pointer-events: auto;
+    background: linear-gradient(180deg, #e5b85c, #b58833);
+    color: #1c1308; font-weight: 800; font-size: 12px; letter-spacing: 0.4px;
+    border: 2px solid #f7dfa3; border-radius: 10px; padding: 9px 14px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55); cursor: pointer;
+    opacity: 0.4; transition: opacity 0.15s, transform 0.1s;
+    max-width: 230px; text-align: center;
+    touch-action: manipulation;
+  }
+  #interact-btn.active { opacity: 1; }
+  #interact-btn.active:active { transform: scale(0.96); }
+
+  #dpad {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
+    gap: 5px;
+    touch-action: none;
+  }
+  .dpad-btn {
+    background: rgba(36, 27, 20, 0.78);
+    border: 1.5px solid rgba(229, 184, 92, 0.65);
+    border-radius: 10px;
+    color: var(--gold);
+    font-size: 19px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    cursor: pointer;
+    touch-action: none;
+  }
+  .dpad-btn.pressed, .dpad-btn:active {
+    background: rgba(229, 184, 92, 0.92);
+    color: #1c1308;
+    border-color: #fff2cc;
+    transform: scale(0.94);
+  }
+  .dpad-spacer { pointer-events: none; }
+
+  @media (max-width: 640px) {
+    #game-shell { border-radius: 0; border-width: 0; width: 100vw; height: 100dvh; }
+    #dpad { grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 42px); gap: 4px; }
+    .dpad-btn { font-size: 17px; }
+    #interact-btn { font-size: 11px; padding: 8px 11px; max-width: 170px; }
+    #briefing span:first-child { display: none; }
+  }
 
   /* Toast */
   #toast {
-    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
     background: rgba(24,18,13,0.94); border: 1px solid var(--gold);
-    color: var(--text); padding: 8px 16px; border-radius: 8px; font-size: 13px;
+    color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 13px;
     pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 25;
     box-shadow: 0 8px 24px rgba(0,0,0,0.5); text-align: center; max-width: 90%;
   }
@@ -105,43 +150,52 @@
 
   /* Modals */
   .modal-backdrop {
-    position: absolute; inset: 0; background: rgba(10,7,5,0.78);
-    display: none; align-items: center; justify-content: center; z-index: 40; padding: 18px;
+    position: absolute; inset: 0; background: rgba(10,7,5,0.82);
+    display: none; align-items: center; justify-content: center; z-index: 40; padding: 12px;
+    overflow-y: auto;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    width: min(520px, 100%); background: var(--panel);
+    width: min(520px, 100%); max-height: 96%; overflow-y: auto;
+    background: var(--panel);
     border: 2px solid var(--panel-border); border-radius: 12px;
-    padding: 20px 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    padding: 18px 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.85);
     color: var(--text); position: relative;
   }
-  .modal h2 { margin: 0 0 6px; color: var(--gold); font-size: 19px; }
-  .modal .subtitle { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
-  .modal p { line-height: 1.5; font-size: 14.5px; margin: 0 0 14px; }
+  .modal h2 { margin: 0 0 4px; color: var(--gold); font-size: 18px; padding-right: 26px; }
+  .modal .subtitle { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .modal p { line-height: 1.45; font-size: 14px; margin: 0 0 12px; }
   .modal-close {
-    position: absolute; top: 12px; right: 14px; background: transparent;
-    border: none; color: var(--muted); font-size: 20px; cursor: pointer;
+    position: absolute; top: 10px; right: 12px; background: transparent;
+    border: none; color: var(--muted); font-size: 22px; cursor: pointer;
   }
   .modal-close:hover { color: var(--gold); }
-  .option-list { display: grid; gap: 8px; margin-bottom: 14px; }
+  .option-list { display: grid; gap: 8px; margin-bottom: 10px; }
   .option-btn {
     text-align: left; padding: 10px 12px; border-radius: 8px;
     background: #1a130e; border: 1px solid rgba(229,184,92,0.35);
     color: var(--text); cursor: pointer; font-size: 14px; transition: border-color 0.12s, background 0.12s;
   }
-  .option-btn:hover { border-color: var(--gold); background: #2c2116; }
-  .input-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+  .option-btn:hover, .option-btn:active { border-color: var(--gold); background: #2c2116; }
+  .input-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
   select, input[type="text"], input[type="number"] {
     background: #15100c; color: var(--text); border: 1px solid var(--panel-border);
-    border-radius: 7px; padding: 9px 12px; font-size: 14px; flex: 1; min-width: 140px;
+    border-radius: 7px; padding: 9px 12px; font-size: 15px; flex: 1; min-width: 130px;
+    user-select: text; -webkit-user-select: text;
   }
   .primary-btn {
     background: linear-gradient(180deg, #e5b85c, #b58833);
     color: #1c1308; font-weight: 700; border: none; border-radius: 7px;
     padding: 9px 16px; cursor: pointer; font-size: 14px;
+    touch-action: manipulation;
   }
   .primary-btn:hover { filter: brightness(1.08); }
-  .feedback { font-size: 13px; min-height: 18px; margin-top: 4px; font-weight: 600; }
+  .secondary-btn {
+    background: #2f2318; color: var(--gold); border: 1px solid var(--panel-border);
+    border-radius: 7px; padding: 5px 10px; cursor: pointer; font-size: 12px;
+    touch-action: manipulation;
+  }
+  .feedback { font-size: 13px; min-height: 18px; margin-top: 6px; font-weight: 600; }
   .feedback.good { color: var(--good); }
   .feedback.bad { color: var(--bad); }
   .code-input {
@@ -149,6 +203,57 @@
     max-width: 190px;
   }
   .center-screen { text-align: center; }
+
+  /* Pop-up On-Screen Numpad & Keyboard */
+  .osk-wrap {
+    margin-top: 10px;
+    padding: 10px;
+    background: #16100b;
+    border: 1px solid rgba(229,184,92,0.35);
+    border-radius: 10px;
+  }
+  .osk-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; font-size: 11.5px; color: var(--muted);
+  }
+  .numpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    max-width: 280px;
+    margin: 0 auto;
+  }
+  .qwerty-rows { display: flex; flex-direction: column; gap: 5px; }
+  .qwerty-row { display: flex; justify-content: center; gap: 4px; }
+  .osk-key {
+    background: #2b2017;
+    color: var(--text);
+    border: 1px solid rgba(229,184,92,0.45);
+    border-radius: 7px;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 10px 0;
+    min-width: 28px;
+    flex: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .osk-key:active {
+    background: var(--gold);
+    color: #1c1308;
+    transform: scale(0.95);
+  }
+  .osk-key.action {
+    background: #3d2c1c;
+    color: var(--gold);
+    font-size: 13px;
+  }
+  .osk-key.submit-key {
+    background: linear-gradient(180deg, #e5b85c, #b58833);
+    color: #1c1308;
+    border-color: #f7dfa3;
+    font-size: 13px;
+  }
 </style>
 </head>
 <body>
@@ -169,7 +274,22 @@
   <div id="canvas-wrap">
     <canvas id="game" width="1024" height="576"></canvas>
     <div id="toast"></div>
-    <button id="interact-btn" type="button">INTERACT (E)</button>
+
+    <!-- Bottom-right Touch Pad Arrow Keys + Interact Button -->
+    <div id="touch-controls">
+      <button id="interact-btn" type="button">INTERACT (E)</button>
+      <div id="dpad" aria-label="Touch directional pad">
+        <div class="dpad-spacer"></div>
+        <button class="dpad-btn" type="button" data-dir="up" aria-label="Move up">▲</button>
+        <div class="dpad-spacer"></div>
+        <button class="dpad-btn" type="button" data-dir="left" aria-label="Move left">◀</button>
+        <div class="dpad-spacer"></div>
+        <button class="dpad-btn" type="button" data-dir="right" aria-label="Move right">▶</button>
+        <div class="dpad-spacer"></div>
+        <button class="dpad-btn" type="button" data-dir="down" aria-label="Move down">▼</button>
+        <div class="dpad-spacer"></div>
+      </div>
+    </div>
 
     <!-- Start / End / Station Modal -->
     <div id="modal-backdrop" class="modal-backdrop">
@@ -181,7 +301,7 @@
   </div>
 
   <div id="briefing">
-    <span><strong>Controls:</strong> WASD / Arrow Keys to move • <strong>E</strong> or <strong>Space</strong> to interact • <strong>Esc</strong> to close panels</span>
+    <span><strong>Controls:</strong> WASD / Arrow Keys or Touch Pad to move • <strong>E</strong> / <strong>Space</strong> / Interact button</span>
     <span id="room-progress">Solved: 0 / 4</span>
   </div>
 </div>
@@ -225,6 +345,7 @@ function playTone(freq, duration = 0.14, type = "sine", gainVal = 0.08, delay = 
 const SFX = {
   step: () => playTone(120, 0.04, "triangle", 0.025),
   open: () => playTone(440, 0.09, "sine", 0.05),
+  key: () => playTone(580, 0.035, "sine", 0.03),
   correct: () => { playTone(523, 0.12, "triangle", 0.08); playTone(659, 0.14, "triangle", 0.08, 0.09); playTone(784, 0.2, "triangle", 0.09, 0.18); },
   wrong: () => { playTone(200, 0.18, "sawtooth", 0.06); playTone(155, 0.22, "sawtooth", 0.06, 0.12); },
   heart: () => { playTone(587, 0.12, "sine", 0.09); playTone(880, 0.24, "sine", 0.09, 0.1); },
@@ -243,10 +364,10 @@ const ROOMS = [
     spawn: { x: 512, y: 468 },
     exitDoor: { x: 512, y: 180, interactRadius: 72, label: "Courtyard Exit Door" },
     blockedZones: [
-      { x: 0, y: 0, w: 1024, h: 170 },   // Top stone wall
-      { x: 0, y: 0, w: 68, h: 576 },     // Left stone wall
-      { x: 956, y: 0, w: 68, h: 576 },   // Right stone wall
-      { x: 0, y: 516, w: 1024, h: 60 }   // Bottom stone wall
+      { x: 0, y: 0, w: 1024, h: 170 },
+      { x: 0, y: 0, w: 68, h: 576 },
+      { x: 956, y: 0, w: 68, h: 576 },
+      { x: 0, y: 516, w: 1024, h: 60 }
     ],
     stations: [
       {
@@ -314,7 +435,7 @@ const ROOMS = [
       { x: 0, y: 0, w: 76, h: 576 },
       { x: 948, y: 0, w: 76, h: 576 },
       { x: 0, y: 512, w: 1024, h: 64 },
-      { x: 604, y: 262, w: 168, h: 150 } // Raised wooden Bimah platform
+      { x: 604, y: 262, w: 168, h: 150 }
     ],
     stations: [
       {
@@ -368,7 +489,7 @@ const ROOMS = [
       { x: 0, y: 0, w: 52, h: 576 },
       { x: 972, y: 0, w: 52, h: 576 },
       { x: 0, y: 514, w: 1024, h: 62 },
-      { x: 172, y: 150, w: 138, h: 102 } // Raised Ark Curtain alcove
+      { x: 172, y: 150, w: 138, h: 102 }
     ],
     stations: [
       {
@@ -440,8 +561,8 @@ let stepTimer = 0;
 
 const player = { x: 512, y: 468, r: 16, speed: 230, facing: "up", walkPhase: 0 };
 const keys = {};
+const touchDir = { up: false, down: false, left: false, right: false };
 
-// Randomly hide 1 bonus heart inside a distractor prop in each room
 function assignRandomHearts() {
   heartPropIds = {};
   ROOMS.forEach((r) => {
@@ -450,7 +571,6 @@ function assignRandomHearts() {
   });
 }
 
-// Preload images
 ROOMS.forEach((r) => {
   const img = new Image();
   img.src = r.bgImage;
@@ -458,11 +578,7 @@ ROOMS.forEach((r) => {
 });
 
 function currentRoom() { return ROOMS[roomIndex]; }
-
-function roomScoredStations(room) {
-  return room.stations.filter((s) => s.type !== "clue");
-}
-
+function roomScoredStations(room) { return room.stations.filter((s) => s.type !== "clue"); }
 function isRoomComplete(room) {
   if (DEV_MODE) return true;
   return roomScoredStations(room).every((s) => solvedStations[s.id]);
@@ -497,6 +613,124 @@ function showToast(msg, ms = 2400) {
   el.classList.add("show");
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+// ============================================================================
+// POP-UP ON-SCREEN KEYBOARD & NUMBER PAD
+// ============================================================================
+function buildOnScreenPad(container, inputEl, { initialMode = "numpad", allowSwitch = false, maxLen = 20, onSubmit }) {
+  let mode = initialMode;
+
+  function insertChar(ch) {
+    if (inputEl.value.length >= maxLen) return;
+    inputEl.value += ch;
+    SFX.key();
+  }
+  function backspace() {
+    inputEl.value = inputEl.value.slice(0, -1);
+    SFX.key();
+  }
+  function clearAll() {
+    inputEl.value = "";
+    SFX.key();
+  }
+
+  function render() {
+    container.innerHTML = "";
+    const wrap = document.createElement("div");
+    wrap.className = "osk-wrap";
+
+    const header = document.createElement("div");
+    header.className = "osk-header";
+    const label = document.createElement("span");
+    label.textContent = mode === "numpad" ? "Touch Number Pad" : "Touch Keyboard";
+    header.appendChild(label);
+
+    if (allowSwitch) {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "secondary-btn";
+      toggle.textContent = mode === "numpad" ? "ABC Keyboard" : "123 Numpad";
+      toggle.addEventListener("click", () => {
+        mode = mode === "numpad" ? "qwerty" : "numpad";
+        SFX.key();
+        render();
+      });
+      header.appendChild(toggle);
+    }
+    wrap.appendChild(header);
+
+    if (mode === "numpad") {
+      const grid = document.createElement("div");
+      grid.className = "numpad-grid";
+      const keysArr = [
+        "1", "2", "3",
+        "4", "5", "6",
+        "7", "8", "9",
+        "CLR", "0", "⌫"
+      ];
+      keysArr.forEach((k) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "osk-key" + (k === "CLR" || k === "⌫" ? " action" : "");
+        b.textContent = k;
+        b.addEventListener("click", () => {
+          if (k === "CLR") clearAll();
+          else if (k === "⌫") backspace();
+          else insertChar(k);
+        });
+        grid.appendChild(b);
+      });
+      wrap.appendChild(grid);
+    } else {
+      const rows = [
+        ["q","w","e","r","t","y","u","i","o","p"],
+        ["a","s","d","f","g","h","j","k","l"],
+        ["z","x","c","v","b","n","m","⌫"],
+        ["CLR", "SPACE", "ENTER"]
+      ];
+      const rowsEl = document.createElement("div");
+      rowsEl.className = "qwerty-rows";
+      rows.forEach((r) => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "qwerty-row";
+        r.forEach((k) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          if (k === "ENTER") {
+            b.className = "osk-key submit-key";
+            b.style.flex = "1.5";
+            b.textContent = "ENTER";
+            b.addEventListener("click", onSubmit);
+          } else if (k === "SPACE") {
+            b.className = "osk-key action";
+            b.style.flex = "2.5";
+            b.textContent = "SPACE";
+            b.addEventListener("click", () => insertChar(" "));
+          } else if (k === "CLR") {
+            b.className = "osk-key action";
+            b.textContent = "CLR";
+            b.addEventListener("click", clearAll);
+          } else if (k === "⌫") {
+            b.className = "osk-key action";
+            b.style.flex = "1.4";
+            b.textContent = "⌫";
+            b.addEventListener("click", backspace);
+          } else {
+            b.className = "osk-key";
+            b.textContent = k.toUpperCase();
+            b.addEventListener("click", () => insertChar(k));
+          }
+          rowEl.appendChild(b);
+        });
+        rowsEl.appendChild(rowEl);
+      });
+      wrap.appendChild(rowsEl);
+    }
+    container.appendChild(wrap);
+  }
+
+  render();
 }
 
 // ============================================================================
@@ -560,7 +794,7 @@ function showIntro() {
       <h2>The Synagogue of the Gospels</h2>
       <p class="subtitle">3-Room Educational Escape Room • G3 Bible Recall</p>
       <p>Explore the <strong>Outer Courtyard</strong>, <strong>Main Sanctuary</strong>, and <strong>Torah Ark Chamber</strong>. Solve all four Gospel stations in each room to collect the code digits, read the Clue station for the correct order, and unlock the exit door.</p>
-      <p style="font-size:13px;color:var(--muted);">Tip: Inspect background props—each room hides <strong>one bonus heart</strong>! Use <strong>WASD / Arrow keys</strong> to move and <strong>E / Space</strong> to interact.</p>
+      <p style="font-size:13px;color:var(--muted);">Move with <strong>WASD / Arrow keys</strong> or the <strong>touch pad</strong> (bottom right). Tap <strong>INTERACT</strong> or press <strong>E / Space</strong> to examine objects. Each room hides <strong>one bonus heart</strong>!</p>
       <button class="primary-btn" id="start-btn" type="button">Enter the Courtyard</button>
     </div>
   `, false);
@@ -568,7 +802,7 @@ function showIntro() {
     gameStarted = true;
     closeModal();
     SFX.unlock();
-    showToast("Explore with WASD / Arrow Keys. Find all 4 Gospel digits!");
+    showToast("Explore and find all 4 Gospel digits!");
   });
 }
 
@@ -684,9 +918,10 @@ function openStation(station) {
   } else if (station.type === "short") {
     bodyHtml = `
       <div class="input-row">
-        <input id="short-input" type="text" placeholder="Type your answer..." autocomplete="off" />
+        <input id="short-input" type="text" inputmode="none" placeholder="Tap keys below or type..." autocomplete="off" />
         <button class="primary-btn" id="submit-ans" type="button">Submit</button>
-      </div>`;
+      </div>
+      <div id="short-osk"></div>`;
   }
 
   openModal(`
@@ -726,7 +961,13 @@ function openStation(station) {
     };
     document.getElementById("submit-ans").addEventListener("click", submit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
-    setTimeout(() => input.focus(), 40);
+
+    buildOnScreenPad(document.getElementById("short-osk"), input, {
+      initialMode: "numpad",
+      allowSwitch: true,
+      maxLen: 24,
+      onSubmit: submit
+    });
   }
 }
 
@@ -766,9 +1007,10 @@ function openExitDoor() {
     <p class="subtitle">${room.title} • Enter the 4-digit unlock code</p>
     <p>Check your recovered Gospel digits and the Clue station for the correct order.</p>
     <div class="input-row" style="justify-content:center;">
-      <input id="code-input" class="code-input" type="text" maxlength="4" placeholder="----" autocomplete="off" />
+      <input id="code-input" class="code-input" type="text" inputmode="none" maxlength="4" placeholder="----" autocomplete="off" />
       <button class="primary-btn" id="unlock-btn" type="button">Unlock</button>
     </div>
+    <div id="door-osk"></div>
     <div class="feedback" id="door-feedback" style="text-align:center;"></div>
   `);
 
@@ -796,7 +1038,13 @@ function openExitDoor() {
   };
   document.getElementById("unlock-btn").addEventListener("click", tryUnlock);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") tryUnlock(); });
-  setTimeout(() => input.focus(), 40);
+
+  buildOnScreenPad(document.getElementById("door-osk"), input, {
+    initialMode: "numpad",
+    allowSwitch: false,
+    maxLen: 4,
+    onSubmit: tryUnlock
+  });
 }
 
 function triggerInteract() {
@@ -807,23 +1055,44 @@ function triggerInteract() {
 }
 
 // ============================================================================
-// INPUT HANDLING (Keyboard-Only Movement + E/Space Interact + Esc Close)
+// INPUT HANDLING (Keyboard + Mobile Touch Pad + Interact Button)
 // ============================================================================
 window.addEventListener("keydown", (e) => {
+  if (modalOpen) {
+    if (e.key.toLowerCase() === "escape" && gameStarted && !gameFinished) closeModal();
+    return;
+  }
   const k = e.key.toLowerCase();
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
   keys[k] = true;
 
-  if (k === "escape" && modalOpen && gameStarted && !gameFinished) {
-    closeModal();
-    return;
-  }
-  if ((k === "e" || k === " ") && !modalOpen && gameStarted && !gameFinished) {
+  if ((k === "e" || k === " ") && gameStarted && !gameFinished) {
     triggerInteract();
   }
 });
 
 window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+
+// Touch D-pad bindings using Pointer Events (works on Android, iOS, and mouse)
+document.querySelectorAll(".dpad-btn").forEach((btn) => {
+  const dir = btn.getAttribute("data-dir");
+  const startMove = (e) => {
+    e.preventDefault();
+    touchDir[dir] = true;
+    btn.classList.add("pressed");
+  };
+  const stopMove = (e) => {
+    e.preventDefault();
+    touchDir[dir] = false;
+    btn.classList.remove("pressed");
+  };
+  btn.addEventListener("pointerdown", startMove);
+  btn.addEventListener("pointerup", stopMove);
+  btn.addEventListener("pointerleave", stopMove);
+  btn.addEventListener("pointercancel", stopMove);
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
+});
+
 document.getElementById("interact-btn").addEventListener("click", triggerInteract);
 
 document.getElementById("sfx-btn").addEventListener("click", (e) => {
@@ -838,10 +1107,10 @@ function update(dt) {
   if (!gameStarted || gameFinished || modalOpen) return;
 
   let dx = 0, dy = 0;
-  if (keys["w"] || keys["arrowup"]) dy -= 1;
-  if (keys["s"] || keys["arrowdown"]) dy += 1;
-  if (keys["a"] || keys["arrowleft"]) dx -= 1;
-  if (keys["d"] || keys["arrowright"]) dx += 1;
+  if (keys["w"] || keys["arrowup"] || touchDir.up) dy -= 1;
+  if (keys["s"] || keys["arrowdown"] || touchDir.down) dy += 1;
+  if (keys["a"] || keys["arrowleft"] || touchDir.left) dx -= 1;
+  if (keys["d"] || keys["arrowright"] || touchDir.right) dx += 1;
 
   if (dx !== 0 || dy !== 0) {
     const len = Math.hypot(dx, dy);
@@ -858,12 +1127,10 @@ function update(dt) {
   let ny = player.y + dy * player.speed * dt;
   const room = currentRoom();
 
-  // Collide with blocked rectangular zones
   room.blockedZones.forEach((z) => {
     const res = resolveRectCollision(nx, ny, player.r, z);
     nx = res.x; ny = res.y;
   });
-  // Collide with stations and props
   room.stations.forEach((s) => {
     const res = resolveCircleCollision(nx, ny, player.r, s.x, s.y, s.solidRadius);
     nx = res.x; ny = res.y;
@@ -876,7 +1143,6 @@ function update(dt) {
   player.x = Math.max(player.r, Math.min(W - player.r, nx));
   player.y = Math.max(player.r, Math.min(H - player.r, ny));
 
-  // Find nearest interactable
   let best = null;
   let bestDist = Infinity;
   const check = (kind, obj, x, y, radius) => {
@@ -903,13 +1169,11 @@ function drawPlayer() {
   ctx.save();
   ctx.translate(player.x, player.y);
 
-  // Soft ground shadow
   ctx.fillStyle = "rgba(0,0,0,0.38)";
   ctx.beginPath();
   ctx.ellipse(0, 12, 14, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Tunic body
   ctx.fillStyle = "#3b6ba5";
   ctx.strokeStyle = "#172b45";
   ctx.lineWidth = 2;
@@ -918,18 +1182,15 @@ function drawPlayer() {
   ctx.fill();
   ctx.stroke();
 
-  // Gold sash
   ctx.fillStyle = "#e5b85c";
   ctx.fillRect(-10, 1 + bob, 20, 4);
 
-  // Head
   ctx.fillStyle = "#f0c9a0";
   ctx.beginPath();
   ctx.arc(0, -16 + bob, 10, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Hair / cap
   ctx.fillStyle = "#5c3b20";
   ctx.beginPath();
   ctx.arc(0, -19 + bob, 10, Math.PI, Math.PI * 2);
@@ -941,7 +1202,6 @@ function drawPlayer() {
 function drawIndicators(room) {
   const pulse = 0.55 + Math.sin(performance.now() / 260) * 0.35;
 
-  // Station markers
   room.stations.forEach((s) => {
     const solved = !!solvedStations[s.id];
     const color = s.type === "clue" ? "#7cc4ff" : (solved ? "#57c478" : "#f2c663");
@@ -970,7 +1230,6 @@ function drawIndicators(room) {
     ctx.restore();
   });
 
-  // Exit door badge
   const unlocked = isRoomComplete(room);
   ctx.save();
   ctx.fillStyle = unlocked ? "rgba(38,94,55,0.9)" : "rgba(92,38,38,0.9)";
