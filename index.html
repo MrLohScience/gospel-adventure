@@ -564,12 +564,13 @@ const player = { x: 512, y: 468, r: 16, speed: 230, facing: "up", walkPhase: 0 }
 const keys = {};
 const touchDir = { up: false, down: false, left: false, right: false };
 
+// Randomly hide ONE bonus heart across all 3 rooms combined
 function assignRandomHearts() {
   heartPropIds = {};
-  ROOMS.forEach((r) => {
-    const pick = r.props[Math.floor(Math.random() * r.props.length)];
-    heartPropIds[r.id] = pick.id;
-  });
+  const allProps = ROOMS.flatMap((r) => r.props.map((p) => ({ roomId: r.id, propId: p.id })));
+  const pick = allProps[Math.floor(Math.random() * allProps.length)];
+  heartPropIds[pick.roomId] = pick.propId;
+});
 }
 
 ROOMS.forEach((r) => {
